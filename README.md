@@ -1,18 +1,45 @@
-## Getting Started
+## Agent Pathfinder
 
-Welcome to the VS Code Java world. Here is a guideline to help you get started to write Java code in Visual Studio Code.
+A visualization of A* search algorithms in a grid world with unknown obstacles. The agent starts at position (0,0) and must navigate to the goal at (100,100) while discovering blocked cells as it moves.
 
-## Folder Structure
+## Algorithms Implemented
 
-The workspace contains two folders by default, where:
+1. **Forward A*** - Searches from agent position to goal
+2. **Backward A*** - Searches from goal to agent position
+3. **Adaptive A*** - Uses previous search results to update heuristics dynamically
 
-- `src`: the folder to maintain sources
-- `lib`: the folder to maintain dependencies
+## How to Run
 
-Meanwhile, the compiled output files will be generated in the `bin` folder by default.
+### Compile
+```bash
+cd src
+javac App.java TerminalUI.java
+```
 
-> If you want to customize the folder structure, open `.vscode/settings.json` and update the related settings there.
+### Run
+```bash
+java App
+```
 
-## Dependency Management
+### Usage
+1. When prompted, select an algorithm:
+   - `1` for Forward A*
+   - `2` for Backward A*
+   - `3` for Adaptive A*
+2. Enter the number of runs (grids) to simulate
+3. Watch the agent navigate the grid in real-time
 
-The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
+### Controls
+- The visualization updates every 100ms so you can observe the agent's movement
+- Press `Ctrl+C` to exit early if needed
+
+## Grid Legend
+
+| Symbol | Meaning |
+|--------|---------|
+| `A` | Agent position |
+| `T` | Target/Goal position |
+| `#` | Blocked cell (known) |
+| `.` | Unknown cell |
+| `*` | Active path |
+| ` ` | Empty/traversable cell |

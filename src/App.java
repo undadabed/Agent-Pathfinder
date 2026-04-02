@@ -5,7 +5,6 @@ import java.util.Scanner;
 import java.util.Stack;
 
 
-
 class Node implements Comparable<Node> {
     int f_value;
     int g_value = 0;
@@ -59,6 +58,9 @@ public class App {
 
     static int n = 101;
     static int[][] H;
+    static TerminalUI ui = new TerminalUI();
+    static int nodesExpanded = 0;
+    static int steps = 0;
 
     public static void main(String[] args) throws Exception {
 
@@ -69,11 +71,22 @@ public class App {
         System.out.println("Please pick how many times you would like to run the algorithm");
         int runs = sc.nextInt();
         sc.close();
+        
+        // Configure UI
+        String algorithmName = aStarType == 1 ? "Forward A*" : aStarType == 2 ? "Backward A*" : "Adaptive A*";
+        ui.clearScreen();
+        ui.setUseUnicode(false);
+        ui.setUseEmojis(false);
 
         long startTime = System.currentTimeMillis();
 
         //for loop if needed
+        int successfulRuns = 0;
         for(int gridCount = 0; gridCount < runs; gridCount++) {
+            
+            // Reset per-run state
+            nodesExpanded = 0;
+            steps = 0;
 
         // create the two grids
         int[][] knownGrid = new int[n][n];
@@ -103,19 +116,19 @@ public class App {
         //Since the graph is in place, search around the currentKnownGrid to learn the agents surroundings. 
         search(knownGrid, currentKnownGrid, agent_x, agent_y);
 
-        //Grids before begining. 
-        System.out.println("The actual grid:");
-        printGrid(knownGrid);
-        System.out.println("The currently known grid:");
-        printGrid(currentKnownGrid);
+        //Display initial state via UI
+        ui.logEvent("Grid generated, starting search...", "search");
+        ui.displayMainScreen(algorithmName, gridCount + 1, runs, agent_x, agent_y, s_x, s_y, steps, nodesExpanded);
+        ui.displayMinimap(knownGrid, currentKnownGrid, agent_x, agent_y, s_x, s_y, null);
+        ui.displayEventLog();
+        ui.printBoxBottom();
 
         if(aStarType == 1) {
 
             Node shortestAssumedPath = aStar(knownGrid, currentKnownGrid, s_x, s_y, agent_x, agent_y);
 
             if(shortestAssumedPath == null) {
-                System.out.println("Could not make a single move, no path possible.");
-                ///return; 
+                ui.logEvent("No initial path possible!", "error");
                 continue; 
             }   
 
@@ -147,14 +160,25 @@ public class App {
 
                     //search the surroundings and add new information to currentKnownGrid. 
                     search(knownGrid, currentKnownGrid, agent_x, agent_y);                
-
-                        //printGrid(currentKnownGrid);
+                    steps++;
+                    
+                    // Refresh UI every step with delay for visibility
+                    ui.displayMainScreen(algorithmName, gridCount + 1, runs, agent_x, agent_y, s_x, s_y, steps, nodesExpanded);
+                    ui.displayMinimap(knownGrid, currentKnownGrid, agent_x, agent_y, s_x, s_y, null);
+                    ui.displayEventLog();
+                    ui.printBoxBottom();
+                    
+                    // Delay for observer visibility
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
 
                     //check if it is at the goal state
                     if(agent_x == s_x && agent_y == s_y) {
-                        System.out.println("Agent in goal state, knowledge agent gained: \n");
-                        printGrid(currentKnownGrid);
-                        ///return;  
+                        successfulRuns++;
+                        ui.logEvent("Agent reached goal state!", "success");
                         break; 
                     }
 
@@ -162,14 +186,12 @@ public class App {
                 }
                 //next move not possible, call A* again and find a new path with the gained knowledge. 
                 else{
-                    System.out.println("Agent was blocked at (" + agent_x + "," + agent_y + ") while moving to (" + nextMove.x + "," + nextMove.y + "), now finding a new best path.");
+                    ui.logEvent("Blocked at (" + agent_x + "," + agent_y + ")! Recalculating...", "warning");
                     
                     Node newShortestPathAssumed = aStar(knownGrid, currentKnownGrid, s_x, s_y, agent_x, agent_y); 
 
                     if(newShortestPathAssumed == null ) {
-                        System.out.println("No path possible, knowledge agent gained: \n");
-                        printGrid(currentKnownGrid);
-                        ///return; 
+                        ui.logEvent("No path possible - agent stuck!", "error");
                         break; 
                     }
                     
@@ -192,17 +214,14 @@ public class App {
 
             //if no path is possible then output it. 
             if(nextMove == null) {
-                System.out.println("Could not make a single move, no path possible.");
+                ui.logEvent("Could not make a single move, no path possible.", "error");
             }
 
             while(nextMove != null) {
             
-                    //System.out.println("Next Index : (" + nextMove.x + ","+nextMove.y + ")");
-
                 //If the next move is possible, then move and check if it reached the goal state.
                 if(knownGrid[nextMove.x][nextMove.y] != 1) {
 
-                        //System.out.println("Moved Succesfully");
                     //move the agent over to the new position
                     knownGrid[agent_x][agent_y] = 0; 
                     currentKnownGrid[agent_x][agent_y] = 0; 
@@ -215,14 +234,25 @@ public class App {
 
                     //search the surroundings and add new information to currentKnownGrid. 
                     search(knownGrid, currentKnownGrid, agent_x, agent_y);                
-
-                        //printGrid(currentKnownGrid);
+                    steps++;
+                    
+                    // Refresh UI every step with delay for visibility
+                    ui.displayMainScreen(algorithmName, gridCount + 1, runs, agent_x, agent_y, s_x, s_y, steps, nodesExpanded);
+                    ui.displayMinimap(knownGrid, currentKnownGrid, agent_x, agent_y, s_x, s_y, null);
+                    ui.displayEventLog();
+                    ui.printBoxBottom();
+                    
+                    // Delay for observer visibility
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
 
                     //check if it is at the goal state
                     if(agent_x == s_x && agent_y == s_y) {
-                        System.out.println("Agent in goal state, knowledge agent gained: \n");
-                        printGrid(currentKnownGrid);
-                        ///return;  
+                        successfulRuns++;
+                        ui.logEvent("Agent reached goal state!", "success");
                         break; 
                     }
 
@@ -230,14 +260,12 @@ public class App {
                 }
                 //next move not possible, call A* again and find a new path with the gained knowledge. 
                 else{
-                    System.out.println("Agent was blocked at (" + agent_x + "," + agent_y + ") while moving to (" + nextMove.x + "," + nextMove.y + "), now finding a new best path.");
+                    ui.logEvent("Blocked at (" + agent_x + "," + agent_y + ")! Recalculating...", "warning");
                     
                     Node newShortestPathAssumed = aStarBackwards(knownGrid, currentKnownGrid, s_x, s_y, agent_x, agent_y); 
 
                     if(newShortestPathAssumed == null ) {
-                        System.out.println("No path possible, knowledge agent gained: \n");
-                        printGrid(currentKnownGrid);
-                        ///return; 
+                        ui.logEvent("No path possible - agent stuck!", "error");
                         break; 
                     }
                     //set the path
@@ -260,7 +288,7 @@ public class App {
             // Find the shortestAssumedPath
             Node shortestAssumedPath = adaptiveAStar(knownGrid, currentKnownGrid, s_x, s_y, agent_x, agent_y);
             if (shortestAssumedPath == null) {
-                System.out.println("Could not make a single move, no path possible.");
+                ui.logEvent("Could not make a single move, no path possible.", "error");
                 continue; 
             }
 
@@ -272,12 +300,10 @@ public class App {
 
                 //pop the next item
                 Node nextMove = stack.pop(); 
-                    //System.out.println("Next Index : (" + nextMove.x + ","+nextMove.y + ")");
 
                 //If the next move is possible, then move and check if it reached the goal state.
                 if(knownGrid[nextMove.x][nextMove.y] != 1) {
 
-                        //System.out.println("Moved Succesfully");
                     //move the agent over to the new position
                     knownGrid[agent_x][agent_y] = 0; 
                     currentKnownGrid[agent_x][agent_y] = 0; 
@@ -290,29 +316,25 @@ public class App {
 
                     //search the surroundings and add new information to currentKnownGrid. 
                     adaptiveSearch(knownGrid, currentKnownGrid, agent_x, agent_y); 
+                    steps++;
 
-                    //update the Heuristic matrix 
-                    //System.out.println("Current Heuristic Matrix:");
-                    //    for (int i = 0; i < n; i++) {
-                    //        for (int j = 0; j < n; j++) {
-                    //            System.out.printf("%5d", H[i][j]);
-                    //        }
-                    //        System.out.println();
-                    //    }
-
-                        //printGrid(currentKnownGrid);
+                    // Refresh UI every step with delay for visibility
+                    ui.displayMainScreen(algorithmName, gridCount + 1, runs, agent_x, agent_y, s_x, s_y, steps, nodesExpanded);
+                    ui.displayMinimap(knownGrid, currentKnownGrid, agent_x, agent_y, s_x, s_y, null);
+                    ui.displayEventLog();
+                    ui.printBoxBottom();
+                    
+                    // Delay for observer visibility
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
 
                     //check if it is at the goal state
                     if(agent_x == s_x && agent_y == s_y) {
-                        System.out.println("Agent in goal state, knowledge agent gained: \n");
-                        printGrid(currentKnownGrid);
-                        System.out.println("Current Heuristic Matrix: \n");
-                        for (int i = 0; i < n; i++) {
-                            for (int j = 0; j < n; j++) {
-                                System.out.printf("%5d", H[i][j]);
-                            }
-                            System.out.println();
-                        }
+                        successfulRuns++;
+                        ui.logEvent("Agent reached goal state!", "success");
                         break;
                     }
 
@@ -320,12 +342,12 @@ public class App {
                 }
                 //next move not possible, call A* again and find a new path with the gained knowledge. 
                 else{
-                    System.out.println("Agent was blocked at (" + agent_x + "," + agent_y + ") while moving to (" + nextMove.x + "," + nextMove.y + "), now finding a new best path.");
+                    ui.logEvent("Blocked at (" + agent_x + "," + agent_y + ")! Recalculating...", "warning");
                     
                     Node newShortestPathAssumed = adaptiveAStar(knownGrid, currentKnownGrid, s_x, s_y, agent_x, agent_y); 
 
                     if(newShortestPathAssumed == null ) {
-                        System.out.println("No path possible.");
+                        ui.logEvent("No path possible - agent stuck!", "error");
                         break;
                     }
 
@@ -343,9 +365,7 @@ public class App {
 
         } //for loop ends
         long endTime = System.currentTimeMillis();
-        System.out.println("That took " + (endTime - startTime)/1000 + " seconds");
-
-        
+        ui.displaySummary(runs, endTime - startTime, successfulRuns);
     }
 
     public static Stack<Node> adaptiveReversePath(Node path, int ggoal) {
@@ -389,14 +409,7 @@ public class App {
             // look at neighbors, if are not closed, blocked, and exist then add them to the open list with their values.
             Node ret = adaptiveCreateNeighbor(currentKnownGrid, crntNode, s_x, s_y, openList, closedList); 
             if(ret != null) {
-                System.out.println("Target has been found from agent and a path is known");
-                for(Node crnt = ret; crnt != null; crnt= crnt.prev) {
-                    System.out.print(crnt.toString() + " <- "); 
-                }
-                System.out.println(" The Path \n");
-                printGridWithPath(currentKnownGrid, ret.prev, agent_x, agent_y);
-                //System.out.println("Remainding open list: " + openList);
-
+                ui.logEvent("Path found! Cost: " + ret.g_value, "success");
                 return ret; 
             }
         }
@@ -412,55 +425,74 @@ public class App {
         // System.out.println("\n" + closedList + " The closed list\n" );
         
         if(isValidIndex(currentKnownGrid, crntNode.x + 1, crntNode.y)) {
-            
-            Node newNode = new Node(crntNode.x + 1, crntNode.y, crntNode.g_value+1, H[agent_x][agent_y], crntNode); 
+            int newX = crntNode.x + 1;
+            int newY = crntNode.y;
+            Node newNode = new Node(newX, newY, crntNode.g_value+1, H[newX][newY], crntNode); 
 
             if(newNode.x == agent_x && newNode.y == agent_y) {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode) && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("South ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
         
         if(isValidIndex(currentKnownGrid, crntNode.x - 1, crntNode.y)) {
-            Node newNode = new Node(crntNode.x - 1, crntNode.y, crntNode.g_value+1, H[agent_x][agent_y], crntNode); 
+            int newX = crntNode.x - 1;
+            int newY = crntNode.y;
+            Node newNode = new Node(newX, newY, crntNode.g_value+1, H[newX][newY], crntNode); 
 
             if(newNode.x == agent_x && newNode.y == agent_y) {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode) && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("North ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
 
         if(isValidIndex(currentKnownGrid, crntNode.x, crntNode.y + 1)) {
-            Node newNode = new Node(crntNode.x, crntNode.y+1, crntNode.g_value+1, H[agent_x][agent_y], crntNode); 
+            int newX = crntNode.x;
+            int newY = crntNode.y + 1;
+            Node newNode = new Node(newX, newY, crntNode.g_value+1, H[newX][newY], crntNode); 
 
             if(newNode.x == agent_x && newNode.y == agent_y) {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode)  && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("East ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
 
         if(isValidIndex(currentKnownGrid, crntNode.x, crntNode.y - 1)) {
-            Node newNode = new Node(crntNode.x, crntNode.y-1, crntNode.g_value+1, H[agent_x][agent_y], crntNode); 
+            int newX = crntNode.x;
+            int newY = crntNode.y - 1;
+            Node newNode = new Node(newX, newY, crntNode.g_value+1, H[newX][newY], crntNode); 
 
             if(newNode.x == agent_x && newNode.y == agent_y) {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode)  && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("West ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
         
@@ -509,14 +541,7 @@ public class App {
             // look at neighbors, if are not closed, blocked, and exist then add them to the open list with their values.
             Node ret = createNeighbor(currentKnownGrid, crntNode, s_x, s_y, openList, closedList); 
             if(ret != null) {
-                System.out.println("Target has been found from agent and a path is known");
-                for(Node crnt = ret; crnt != null; crnt= crnt.prev) {
-                    System.out.print(crnt.toString() + " <- "); 
-                }
-                System.out.println(" The Path \n");
-                printGridWithPath(currentKnownGrid, ret.prev, agent_x, agent_y);
-                //System.out.println("Remainding open list: " + openList);
-
+                ui.logEvent("Path found! Cost: " + ret.g_value, "success");
                 return ret; 
             }
         }
@@ -543,15 +568,7 @@ public class App {
             // look at neighbors, if are not closed, blocked, and exist then add them to the open list with their values.
             Node ret = createNeighbor(currentKnownGrid, crntNode, agent_x, agent_y, openList, closedList); 
             if(ret != null) {
-                System.out.println("agent has been found from target and a path is known.");
-                for(Node crnt = ret; crnt != null; crnt= crnt.prev) {
-                    System.out.print(crnt.toString() + " <- "); 
-                }
-                System.out.println(" The Path \n");
-
-                printGridWithPath(currentKnownGrid, ret.prev, s_x, s_y);
-
-                //System.out.println("Remainding open list: " + openList);
+                ui.logEvent("Path found! Cost: " + ret.g_value, "success");
                 //return prev so that it does not contain the agent
                 return ret.prev; 
             }
@@ -573,9 +590,13 @@ public class App {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode) && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("South ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    // Check if this path is better and update if so
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
         
@@ -586,9 +607,12 @@ public class App {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode) && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("North ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
 
@@ -599,9 +623,12 @@ public class App {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode)  && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("East ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
 
@@ -612,14 +639,28 @@ public class App {
                 return newNode; 
             }
 
-            if(!closedList.contains(newNode)  && !openList.contains(newNode)) {
-                openList.add(newNode); 
-                //System.out.println("West ADDED, (" + newNode.x + "," + newNode.y + ")");
+            if(!closedList.contains(newNode)) {
+                if(!openList.contains(newNode)) {
+                    openList.add(newNode); 
+                } else {
+                    updateNodeIfBetterPath(openList, newNode);
+                }
             }
         }
         
         return null; 
 
+    }
+
+    // Helper method to update a node in open list if we found a better path
+    private static void updateNodeIfBetterPath(PriorityQueue<Node> openList, Node newNode) {
+        for (Node existing : openList) {
+            if (existing.equals(newNode) && newNode.g_value < existing.g_value) {
+                openList.remove(existing);
+                openList.add(newNode);
+                break;
+            }
+        }
     }
 
     public static boolean isValidIndex(int[][] currentKnownGrid, int x, int y) {
